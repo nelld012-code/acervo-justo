@@ -91,6 +91,7 @@ function AuditPage() {
       return data ?? [];
     },
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 
   const mensagensQuery = useQuery({
