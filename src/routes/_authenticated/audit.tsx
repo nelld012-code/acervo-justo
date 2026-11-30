@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,18 @@ import { ptBR } from "date-fns/locale";
 import { MessagesSquare, Paperclip, Inbox, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/audit")({
+  beforeLoad: async () => {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) throw redirect({ to: "/auth" });
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("cargo")
+      .eq("id", auth.user.id)
+      .maybeSingle();
+    if (error || profile?.cargo !== "administrador") {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
   head: () => ({ meta: [{ title: "Auditoria - Gestão Judicial" }] }),
   component: AuditPage,
 });
