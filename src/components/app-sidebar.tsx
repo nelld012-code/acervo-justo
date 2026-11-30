@@ -37,7 +37,7 @@ const groups = [
     { title: "Meus Documentos", url: "/my-documents", icon: FolderOpen, need: "all" },
   ] },
   { title: "Sistema", items: [
-    { title: "Relógio de Ponto / Auditoria", url: "/audit", icon: Clock, need: "audit" },
+    { title: "Relógio de Ponto / Auditoria", url: "/audit", icon: Clock, need: "admin" },
     { title: "Meu Perfil", url: "/perfil", icon: Scale, need: "all" },
   ] },
 ] as const;
