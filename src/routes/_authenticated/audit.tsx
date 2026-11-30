@@ -70,7 +70,7 @@ function AuditPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, nome")
+        .select("id, nome, cargo")
         .order("nome", { ascending: true });
       if (error) throw error;
       return (data ?? []) as UsuarioAudit[];
@@ -91,6 +91,7 @@ function AuditPage() {
       return data ?? [];
     },
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 
   const mensagensQuery = useQuery({
@@ -116,6 +117,7 @@ function AuditPage() {
       return todas;
     },
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
 
   useEffect(() => {
@@ -141,6 +143,53 @@ function AuditPage() {
         <h2 className="text-2xl font-bold tracking-tight text-foreground">Registro de Auditoria</h2>
         <p className="text-sm text-muted-foreground">Últimas 200 ações no sistema.</p>
       </div>
+
+      {perms.isAdmin && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Clock className="h-5 w-5 text-primary" />
+              <div>
+                <h3 className="text-lg font-semibold">Relógio de Ponto — Acessos da equipe</h3>
+                <p className="text-sm text-muted-foreground">Quem entrou, a que horas, última atividade, saída e tempo ativo nos últimos 30 dias. Pausa após 5 minutos sem atividade.</p>
+              </div>
+            </div>
+            <Badge variant="outline">Atualização automática a cada 30 segundos</Badge>
+          </div>
+          <Card><CardContent className="p-0">
+            {sessoesQuery.isLoading ? <p className="p-6 text-sm text-muted-foreground">Carregando registros de entrada...</p>
+              : sessoesQuery.isError ? <p className="p-6 text-sm text-destructive">Não foi possível carregar o relógio de ponto. Verifique a conexão com o banco de dados.</p>
+              : !sessoesQuery.data?.length ? <p className="p-6 text-sm text-muted-foreground">Ainda não há acessos registrados neste período.</p>
+              : <div className="overflow-x-auto"><Table><TableHeader><TableRow>
+                <TableHead>Colaborador</TableHead><TableHead>Perfil</TableHead><TableHead>Data e hora de entrada</TableHead><TableHead>Última atividade</TableHead><TableHead>Saída</TableHead><TableHead>Status</TableHead><TableHead>Tempo ativo</TableHead>
+              </TableRow></TableHeader><TableBody>
+                {sessoesQuery.data.map((s) => {
+                  const usuario = usuarios.find((u) => u.id === s.user_id);
+                  const nome = usuario?.nome?.trim() || "Usuário";
+                  const cargo = usuario?.cargo ? ({
+                    administrador: "Administrador",
+                    advogado: "Advogado",
+                    secretaria: "Secretaria",
+                    assistente: "Assistente",
+                    financeiro: "Financeiro",
+                  } as Record<string, string>)[usuario.cargo] ?? usuario.cargo : "—";
+                  const segundos = Number(s.active_seconds ?? 0);
+                  const minutosSemAtividade = (Date.now() - new Date(s.last_activity_at).getTime()) / 60000;
+                  const status = s.ended_at ? "Encerrada" : minutosSemAtividade >= 5 ? "Pausada" : "Ativa";
+                  return <TableRow key={s.id}>
+                    <TableCell className="font-medium">{nome}</TableCell>
+                    <TableCell>{cargo}</TableCell>
+                    <TableCell className="whitespace-nowrap font-medium">{dataHora(s.started_at)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{dataHora(s.last_activity_at)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{s.ended_at ? dataHora(s.ended_at) : "—"}</TableCell>
+                    <TableCell><Badge variant={status === "Ativa" ? "default" : "outline"}>{status}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{Math.floor(segundos / 3600)}h {Math.floor((segundos % 3600) / 60)}min</TableCell>
+                  </TableRow>;
+                })}
+              </TableBody></Table></div>}
+          </CardContent></Card>
+        </section>
+      )}
 
       <Card>
         <CardContent className="p-0">
@@ -194,36 +243,6 @@ function AuditPage() {
           </div>
         </CardContent>
       </Card>
-
-      {perms.isAdmin && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-muted-foreground" />
-            <div><h3 className="text-lg font-semibold">Acessos e jornada da equipe</h3>
-              <p className="text-sm text-muted-foreground">Últimos 30 dias. A contagem pausa após 5 minutos sem atividade.</p></div>
-          </div>
-          <Card><CardContent className="p-0">
-            {sessoesQuery.isLoading ? <p className="p-6 text-sm text-muted-foreground">Carregando acessos...</p>
-              : sessoesQuery.isError ? <p className="p-6 text-sm text-destructive">Não foi possível carregar. A migração do banco precisa estar aplicada.</p>
-              : !sessoesQuery.data?.length ? <p className="p-6 text-sm text-muted-foreground">Ainda não há sessões registradas.</p>
-              : <div className="overflow-x-auto"><Table><TableHeader><TableRow>
-                <TableHead>Colaborador</TableHead><TableHead>Entrada</TableHead><TableHead>Última atividade</TableHead><TableHead>Saída</TableHead><TableHead>Tempo ativo</TableHead>
-              </TableRow></TableHeader><TableBody>
-                {sessoesQuery.data.map((s) => {
-                  const nome = nomesUsuarios.get(s.user_id) ?? "Usuário";
-                  const segundos = Number(s.active_seconds ?? 0);
-                  return <TableRow key={s.id}>
-                    <TableCell className="font-medium">{nome}</TableCell>
-                    <TableCell className="whitespace-nowrap">{dataHora(s.started_at)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{dataHora(s.last_activity_at)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{s.ended_at ? dataHora(s.ended_at) : "Em andamento"}</TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">{Math.floor(segundos / 3600)}h {Math.floor((segundos % 3600) / 60)}min</TableCell>
-                  </TableRow>;
-                })}
-              </TableBody></Table></div>}
-          </CardContent></Card>
-        </section>
-      )}
 
       {perms.isAdmin && (
         <section className="space-y-4">

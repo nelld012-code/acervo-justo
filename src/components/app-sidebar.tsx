@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Upload, Search, FolderOpen, ClipboardList, Scale, Users, Wallet, ConciergeBell, CalendarClock, BellRing, ChevronDown, FileBarChart2, MessagesSquare, Gavel, FileText, Handshake, Bot, FileSignature } from "lucide-react";
+import { LayoutDashboard, Upload, Search, FolderOpen, ClipboardList, Clock, Scale, Users, Wallet, ConciergeBell, CalendarClock, BellRing, ChevronDown, FileBarChart2, MessagesSquare, Gavel, FileText, Handshake, Bot, FileSignature } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, useSidebar } from "@/components/ui/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,7 +37,7 @@ const groups = [
     { title: "Meus Documentos", url: "/my-documents", icon: FolderOpen, need: "all" },
   ] },
   { title: "Sistema", items: [
-    { title: "Auditoria", url: "/audit", icon: ClipboardList, need: "audit" },
+    { title: "Relógio de Ponto / Auditoria", url: "/audit", icon: Clock, need: "audit" },
     { title: "Meu Perfil", url: "/perfil", icon: Scale, need: "all" },
   ] },
 ] as const;
